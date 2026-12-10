@@ -77,3 +77,31 @@ localhost und 127.0.0.1 erlaubt doc-view ohnehin.
 {{- $hosts = concat $hosts .Values.allowedHosts -}}
 {{- join "," (uniq $hosts) -}}
 {{- end }}
+
+{{/*
+Öffentliche Adresse der App (DOC_VIEW_PUBLIC_URL): publicUrl oder der erste Ingress-Host.
+*/}}
+{{- define "doc-view.publicUrl" -}}
+{{- if .Values.publicUrl -}}
+{{- trimSuffix "/" .Values.publicUrl -}}
+{{- else if and .Values.ingress.enabled .Values.ingress.hosts -}}
+{{- printf "%s://%s" (ternary "https" "http" (not (empty .Values.ingress.tls))) (first .Values.ingress.hosts).host -}}
+{{- end -}}
+{{- end }}
+
+{{/*
+Bricht die Installation mit einer verständlichen Meldung ab, wenn Werte für Keycloak fehlen.
+*/}}
+{{- define "doc-view.validateValues" -}}
+{{- if .Values.keycloak.enabled -}}
+{{- if not .Values.keycloak.issuerUrl -}}
+{{- fail "keycloak.issuerUrl fehlt (z. B. https://keycloak.example.ch/realms/team)." -}}
+{{- end -}}
+{{- if not .Values.keycloak.clientId -}}
+{{- fail "keycloak.clientId fehlt." -}}
+{{- end -}}
+{{- if not (include "doc-view.publicUrl" .) -}}
+{{- fail "Für Keycloak braucht doc-view seine öffentliche Adresse: publicUrl setzen oder den Ingress aktivieren." -}}
+{{- end -}}
+{{- end -}}
+{{- end }}

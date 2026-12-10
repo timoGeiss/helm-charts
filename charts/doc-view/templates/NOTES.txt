@@ -17,8 +17,18 @@ Lokal öffnen:
 Danach http://localhost:3001 aufrufen.
 {{- end }}
 
-Achtung: doc-view hat keine eigene Anmeldung. Wer die Adresse erreicht, kann über die
-hinterlegten Tokens alle damit freigegebenen Repositories lesen.
+{{- if .Values.keycloak.enabled }}
+Anmeldung über Keycloak: {{ .Values.keycloak.issuerUrl }} (Client {{ .Values.keycloak.clientId }})
+Im Keycloak-Client müssen eingetragen sein:
+  Valid redirect URIs:             {{ include "doc-view.publicUrl" . }}/auth/callback
+  Valid post logout redirect URIs: {{ include "doc-view.publicUrl" . }}/
+{{- if not .Values.keycloak.requiredRole }}
+Ohne keycloak.requiredRole erhält jede Person mit einem Konto im Realm Zugriff.
+{{- end }}
+{{- else }}
+Achtung: Ohne Keycloak (keycloak.enabled) hat doc-view keine Anmeldung. Wer die Adresse
+erreicht, kann über die hinterlegten Tokens alle damit freigegebenen Repositories lesen.
+{{- end }}
 {{- if not .Values.persistence.enabled }}
 
 Warnung: persistence.enabled ist false. Projekte und Tokens gehen bei jedem Neustart des Pods verloren.

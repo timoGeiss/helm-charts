@@ -1,3 +1,4 @@
+{{- include "doc-view.validateValues" . }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -54,6 +55,29 @@ spec:
                 secretKeyRef:
                   name: {{ . }}
                   key: {{ $.Values.secretKey.key }}
+            {{- end }}
+            {{- if .Values.keycloak.enabled }}
+            - name: DOC_VIEW_OIDC_ISSUER
+              value: {{ .Values.keycloak.issuerUrl | quote }}
+            - name: DOC_VIEW_OIDC_CLIENT_ID
+              value: {{ .Values.keycloak.clientId | quote }}
+            {{- with .Values.keycloak.existingSecret }}
+            - name: DOC_VIEW_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: {{ $.Values.keycloak.existingSecretKey }}
+            {{- end }}
+            {{- with .Values.keycloak.requiredRole }}
+            - name: DOC_VIEW_OIDC_REQUIRED_ROLE
+              value: {{ . | quote }}
+            {{- end }}
+            - name: DOC_VIEW_SESSION_TTL
+              value: {{ .Values.keycloak.sessionTtl | quote }}
+            {{- end }}
+            {{- with (include "doc-view.publicUrl" .) }}
+            - name: DOC_VIEW_PUBLIC_URL
+              value: {{ . | quote }}
             {{- end }}
             {{- with .Values.env }}
             {{- toYaml . | nindent 12 }}

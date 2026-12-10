@@ -8,7 +8,7 @@ image:
   repository: registry.gitlab.com/fyberxx/doc-view/doc-view
   pullPolicy: IfNotPresent
   # Leer lassen, um appVersion aus Chart.yaml zu verwenden.
-  tag: "v1.0.0"
+  tag: "v1.1.0"
 
 # Die Container Registry des GitLab-Projekts ist privat. Ohne Pull-Secret kann der Cluster das Image nicht laden.
 # Secret anlegen, z. B. mit einem Deploy Token (Settings → Repository → Deploy tokens, Scope read_registry):
@@ -36,6 +36,31 @@ allowedHosts: []
 secretKey:
   existingSecret: ""
   key: secret
+
+# Anmeldung über Keycloak (OpenID Connect). Ohne Keycloak hat doc-view keine Anmeldung.
+# In Keycloak einen Client anlegen (Client authentication ein, nur Standard flow) mit
+#   Valid redirect URIs:             <publicUrl>/auth/callback
+#   Valid post logout redirect URIs: <publicUrl>/
+# Eigene Werte gehören nicht in dieses Chart, sondern in ein eigenes values-File (helm install -f ...).
+keycloak:
+  enabled: false
+  # Issuer-URL des Realms, z. B. https://keycloak.example.ch/realms/team
+  issuerUrl: ""
+  clientId: doc-view
+  # Kubernetes-Secret mit dem Client Secret. Das Secret selbst nie in ein values-File schreiben:
+  #   kubectl create secret generic doc-view-keycloak --from-literal=client-secret=<Secret aus Keycloak>
+  # Leer lassen bei einem öffentlichen Client (Client authentication aus); dann nur mit PKCE.
+  existingSecret: ""
+  existingSecretKey: client-secret
+  # Nur Personen mit dieser Realm- oder Client-Rolle erhalten Zugriff. Leer = alle Konten des Realms.
+  requiredRole: ""
+  # Gültigkeit einer Sitzung in Sekunden (8 Stunden).
+  sessionTtl: 28800
+
+# Adresse, unter der doc-view im Browser aufgerufen wird (DOC_VIEW_PUBLIC_URL), z. B. https://docs.example.ch.
+# Leer: aus dem ersten Ingress-Host abgeleitet (https, wenn ingress.tls gesetzt ist).
+# Für Keycloak nötig: daraus entstehen die Redirect-URIs.
+publicUrl: ""
 
 # Weitere Umgebungsvariablen, siehe README, Abschnitt «Konfiguration».
 env: []
@@ -86,10 +111,10 @@ service:
   type: ClusterIP
   port: 80
 
-# Achtung: doc-view hat keine eigene Anmeldung. Wer die Adresse erreicht, kann über die
-# hinterlegten Tokens alle damit freigegebenen Repositories lesen. Einen Ingress nur hinter
-# einer Anmeldung (z. B. oauth2-proxy oder Basic Auth des Ingress-Controllers) oder in einem
-# geschützten Netz einsetzen. Ohne Ingress ist doc-view per «kubectl port-forward» erreichbar.
+# Achtung: Ohne Keycloak (keycloak.enabled) hat doc-view keine Anmeldung. Wer die Adresse erreicht,
+# kann über die hinterlegten Tokens alle damit freigegebenen Repositories lesen. Einen Ingress
+# deshalb nur mit Keycloak oder in einem geschützten Netz einsetzen.
+# Ohne Ingress ist doc-view per «kubectl port-forward» erreichbar.
 ingress:
   enabled: false
   className: ""
