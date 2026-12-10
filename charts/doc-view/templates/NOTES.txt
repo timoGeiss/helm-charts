@@ -1,0 +1,30 @@
+doc-view {{ .Values.image.tag | default .Chart.AppVersion }} ist installiert.
+
+{{- if .Values.ingress.enabled }}
+
+Aufruf:
+{{- range $host := .Values.ingress.hosts }}
+  {{- range .paths }}
+  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}{{ .path }}
+  {{- end }}
+{{- end }}
+{{- else }}
+
+Lokal öffnen:
+
+  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "doc-view.fullname" . }} 3001:{{ .Values.service.port }}
+
+Danach http://localhost:3001 aufrufen.
+{{- end }}
+
+Achtung: doc-view hat keine eigene Anmeldung. Wer die Adresse erreicht, kann über die
+hinterlegten Tokens alle damit freigegebenen Repositories lesen.
+{{- if not .Values.persistence.enabled }}
+
+Warnung: persistence.enabled ist false. Projekte und Tokens gehen bei jedem Neustart des Pods verloren.
+{{- end }}
+{{- range .Values.imagePullSecrets }}
+
+Das Image wird mit dem Pull-Secret «{{ .name }}» geladen. Fehlt es, bleibt der Pod in ImagePullBackOff:
+  kubectl --namespace {{ $.Release.Namespace }} get secret {{ .name }}
+{{- end }}

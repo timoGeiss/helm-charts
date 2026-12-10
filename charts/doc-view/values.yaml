@@ -1,0 +1,133 @@
+# Werte für das Helm-Chart von doc-view.
+#
+# Es läuft immer genau eine Instanz: doc-view speichert Projekte und Tokens in einer JSON-Datei
+# und hält den Zustand im Speicher. Mehrere Replicas oder Autoscaling würden sich gegenseitig
+# Daten überschreiben; darum gibt es dafür keine Werte.
+
+image:
+  repository: registry.gitlab.com/fyberxx/doc-view/doc-view
+  pullPolicy: IfNotPresent
+  # Leer lassen, um appVersion aus Chart.yaml zu verwenden.
+  tag: "v1.0.0"
+
+# Die Container Registry des GitLab-Projekts ist privat. Ohne Pull-Secret kann der Cluster das Image nicht laden.
+# Secret anlegen, z. B. mit einem Deploy Token (Settings → Repository → Deploy tokens, Scope read_registry):
+#   kubectl create secret docker-registry gitlab-registry --docker-server=registry.gitlab.com --docker-username=<Token-Benutzername> --docker-password=<Token>
+imagePullSecrets:
+  - name: gitlab-registry
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Port, auf dem doc-view im Container lauscht (setzt DOC_VIEW_PORT).
+containerPort: 3001
+
+# Zusätzliche Hostnamen, unter denen doc-view aufgerufen wird (DOC_VIEW_ALLOWED_HOSTS).
+# Automatisch erlaubt sind localhost (für kubectl port-forward), die Service-Namen im Cluster
+# und bei aktiviertem Ingress dessen Hosts. Andere Hostnamen beantwortet die App mit 403.
+allowedHosts: []
+#  - docs.intern.example.ch
+
+# Schlüssel für die Verschlüsselung der Access Tokens.
+# Ohne eigenes Secret erzeugt doc-view ihn beim ersten Start im Volume (/data/secret.key).
+# Mit eigenem Secret liegt er getrennt von den verschlüsselten Tokens, z. B.:
+#   kubectl create secret generic doc-view-secret --from-literal=secret=<langer Zufallswert>
+# Achtung: Ändert sich der Schlüssel, müssen alle Tokens neu hinterlegt werden.
+secretKey:
+  existingSecret: ""
+  key: secret
+
+# Weitere Umgebungsvariablen, siehe README, Abschnitt «Konfiguration».
+env: []
+#  - name: DOC_VIEW_CACHE_TTL
+#    value: "600"
+
+# Volume für /data: Projekte, verschlüsselte Tokens und gegebenenfalls der Schlüssel.
+# Ohne Persistenz gehen diese Daten bei jedem Neustart des Pods verloren.
+# Das vom Chart angelegte PersistentVolumeClaim bleibt bei «helm uninstall» erhalten.
+persistence:
+  enabled: true
+  # Vorhandenes PersistentVolumeClaim verwenden statt eines neuen.
+  existingClaim: ""
+  # Leer lassen, um die Standard-StorageClass des Clusters zu verwenden.
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 1Gi
+
+serviceAccount:
+  create: true
+  # doc-view braucht keinen Zugriff auf die Kubernetes-API.
+  automount: false
+  annotations: {}
+  # Leer lassen, um den Namen aus dem Release abzuleiten.
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+# Das Image läuft als Benutzer «node» (UID/GID 1000). fsGroup macht das Volume für ihn beschreibbar.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+# doc-view schreibt nur nach /data, das Dateisystem des Containers kann schreibgeschützt sein.
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  port: 80
+
+# Achtung: doc-view hat keine eigene Anmeldung. Wer die Adresse erreicht, kann über die
+# hinterlegten Tokens alle damit freigegebenen Repositories lesen. Einen Ingress nur hinter
+# einer Anmeldung (z. B. oauth2-proxy oder Basic Auth des Ingress-Controllers) oder in einem
+# geschützten Netz einsetzen. Ohne Ingress ist doc-view per «kubectl port-forward» erreichbar.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: doc-view.example.ch
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: doc-view-tls
+  #    hosts:
+  #      - doc-view.example.ch
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+# /api/health antwortet unabhängig vom Hostnamen. Andere Pfade lehnen Anfragen ab, deren Host
+# die Pod-IP ist, und eignen sich deshalb nicht als Probe.
+livenessProbe:
+  httpGet:
+    path: /api/health
+    port: http
+readinessProbe:
+  httpGet:
+    path: /api/health
+    port: http
+
+# Zusätzliche Volumes und Mounts für das Deployment (das Daten-Volume ist bereits enthalten).
+volumes: []
+volumeMounts: []
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
