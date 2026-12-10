@@ -21,3 +21,7 @@
 .idea/
 *.tmproj
 .vscode/
+
+# Gepackte Charts und der Repository-Index liegen im Chart-Ordner, gehören aber nicht ins Paket
+*.tgz
+index.yaml
