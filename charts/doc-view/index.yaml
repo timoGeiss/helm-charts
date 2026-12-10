@@ -3,7 +3,18 @@ entries:
   doc-view:
   - apiVersion: v2
     appVersion: v1.0.0
-    created: "2026-12-10T10:33:57.3460708+01:00"
+    created: "2026-12-10T10:49:04.6091014+01:00"
+    description: doc-view – Markdown-Dokumentation aus GitHub- und GitLab-Repositories
+      anzeigen
+    digest: ec4daf53515fb9b634eb84dac1fd967f3a65ca56d0b63afa2f9d29c436c5f280
+    name: doc-view
+    type: application
+    urls:
+    - doc-view-1.0.0.tgz
+    version: 1.0.0
+  - apiVersion: v2
+    appVersion: v1.0.0
+    created: "2026-12-10T10:49:04.6085356+01:00"
     description: doc-view – Markdown-Dokumentation aus GitHub- und GitLab-Repositories
       anzeigen
     digest: 1d848290d3e2f2158477b2695e41a1d3d4a17d3062408d99b106e60e73149f92
@@ -12,4 +23,4 @@ entries:
     urls:
     - doc-view-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-10T10:33:57.3434285+01:00"
+generated: "2026-12-10T10:49:04.6068515+01:00"
